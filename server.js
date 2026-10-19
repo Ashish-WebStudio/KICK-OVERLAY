@@ -46,7 +46,7 @@ function getChannel(channelId = 'ashish307') {
         currency: '₹'
       },
       marathon: {
-        totalSeconds: 31339, // 08:42:19
+        totalSeconds: 0, // 08:42:19
         isRunning: true,
         lastUpdated: Date.now()
       },
