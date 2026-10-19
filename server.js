@@ -773,6 +773,6 @@ function broadcastToChannel(channelId, payload) {
 }
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => {
-  console.log(`Kick Overlays & Real-Time API server is running at http://localhost:${PORT}`);
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`Kick Overlays & Real-Time API server is running on port ${PORT}`);
 });
