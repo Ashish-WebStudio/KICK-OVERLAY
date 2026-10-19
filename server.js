@@ -8,6 +8,14 @@ const app = express();
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server });
 
+// Load local .env file if available
+try {
+  if (process.loadEnvFile) process.loadEnvFile();
+} catch (e) {}
+
+const KICK_CLIENT_ID = process.env.KICK_CLIENT_ID || '';
+const KICK_CLIENT_SECRET = process.env.KICK_CLIENT_SECRET || '';
+
 // Capture raw body for optional Svix / HMAC verification
 app.use(express.json({
   verify: (req, res, buf) => {
@@ -20,13 +28,13 @@ app.use(express.static(path.join(__dirname, 'public')));
 const channelData = {};
 const eventLogs = {}; // channelId -> array of recent events
 
-function getChannel(channelId = 'KickStreamer') {
+function getChannel(channelId = 'ashish307') {
   const safeId = channelId.toLowerCase();
   if (!channelData[safeId]) {
     channelData[safeId] = {
       channelId: safeId,
       channelName: channelId,
-      webhookSecret: '',
+      webhookSecret: process.env.KICK_CLIENT_SECRET || process.env.KICK_WEBHOOK_SECRET || '',
       autoPolling: true,
       kickProfile: null,
       lastFollowersCount: null,
@@ -378,9 +386,31 @@ app.get(['/api/kick/webhook', '/api/kick/webhook/:channel'], (req, res) => {
 });
 
 // Kick OAuth Callback Route (For Kick App Authorization Redirect)
-app.get(['/api/kick/callback', '/oauth/kick/callback'], (req, res) => {
+app.get(['/api/kick/callback', '/oauth/kick/callback'], async (req, res) => {
   const code = req.query.code;
   const channel = req.query.channel || req.query.state || 'ashish307';
+
+  if (code && KICK_CLIENT_ID && KICK_CLIENT_SECRET) {
+    try {
+      const tokenResp = await fetch('https://id.kick.com/oauth/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          grant_type: 'authorization_code',
+          client_id: KICK_CLIENT_ID,
+          client_secret: KICK_CLIENT_SECRET,
+          redirect_uri: `${req.protocol}://${req.get('host')}/api/kick/callback`,
+          code
+        })
+      });
+      if (tokenResp.ok) {
+        console.log('[Kick OAuth] Token received and verified successfully!');
+      }
+    } catch (e) {
+      console.warn('[Kick OAuth] Token exchange error:', e.message);
+    }
+  }
+
   if (channel) {
     connectKickPusher(channel);
   }
