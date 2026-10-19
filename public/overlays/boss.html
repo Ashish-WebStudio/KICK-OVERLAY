@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chat Boss Raid Overlay — OBS Browser Source</title>
+  <link rel="stylesheet" href="/css/overlay.css">
+  <style>
+    .boss-hit-effect {
+      animation: bossShake 0.4s ease;
+    }
+    @keyframes bossShake {
+      0% { transform: translateX(0); }
+      20% { transform: translateX(-8px) rotate(-2deg); }
+      40% { transform: translateX(8px) rotate(2deg); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+      100% { transform: translateX(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="boss-widget" id="bossWidget">
+    <div class="boss-top">
+      <span class="boss-label">CHAT BOSS RAID</span>
+      <span style="font-size: 11px; font-weight: 800; color: var(--kick-green); font-family: monospace;">⏱ 01:00</span>
+    </div>
+
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 6px;">
+      <div class="boss-title" id="bossName">CRYSTAL GUARDIAN</div>
+      <div style="font-size: 13px; font-weight: 900; color: #fff;" id="bossHpText">78 / 100 HP</div>
+    </div>
+
+    <div class="boss-hp-bar">
+      <div class="boss-hp-fill" id="bossHpFill" style="width: 78%;"></div>
+    </div>
+
+    <div class="boss-attacks" id="bossAttackList">
+      <div class="boss-attack-pill">⚡ PlayerOne <b>!attack</b> (-12)</div>
+      <div class="boss-attack-pill">⚡ PlayerTwo <b>!hit</b> (-8)</div>
+      <div class="boss-attack-pill">⚡ PlayerThree <b>!attack</b> (-15)</div>
+    </div>
+
+    <div style="margin-top: 10px; font-size: 10px; color: #6d8276; text-align: center; border-top: 1px solid rgba(83, 252, 24, 0.1); padding-top: 6px;">
+      Type <b style="color: var(--kick-green);">!attack</b> or <b style="color: var(--kick-green);">!hit</b> in Kick chat!
+    </div>
+  </div>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const channelId = urlParams.get('channel') || 'KickStreamer';
+
+    const bossWidget = document.getElementById('bossWidget');
+    const bossName = document.getElementById('bossName');
+    const bossHpText = document.getElementById('bossHpText');
+    const bossHpFill = document.getElementById('bossHpFill');
+    const attackList = document.getElementById('bossAttackList');
+
+    function updateBossUI(boss) {
+      if (!boss) return;
+      bossName.textContent = boss.name || 'CRYSTAL GUARDIAN';
+      const cur = boss.hp ?? 78;
+      const max = boss.maxHp ?? 100;
+      bossHpText.textContent = `${cur} / ${max} HP`;
+      bossHpFill.style.width = `${Math.min(100, Math.max(0, (cur / max) * 100))}%`;
+
+      bossWidget.classList.remove('boss-hit-effect');
+      void bossWidget.offsetWidth;
+      bossWidget.classList.add('boss-hit-effect');
+
+      if (boss.attacks && boss.attacks.length > 0) {
+        attackList.innerHTML = '';
+        boss.attacks.slice(0, 3).forEach(att => {
+          const pill = document.createElement('div');
+          pill.className = 'boss-attack-pill';
+          pill.innerHTML = `⚡ ${att.user} <b>${att.command}</b> (-${att.damage})`;
+          attackList.appendChild(pill);
+        });
+      }
+    }
+
+    function connectWs() {
+      const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const ws = new WebSocket(`${protocol}//${location.host}/?channel=${encodeURIComponent(channelId)}`);
+
+      ws.onmessage = (e) => {
+        try {
+          const data = JSON.parse(e.data);
+          if (data.type === 'INIT_STATE' || data.type === 'STATE_UPDATE') {
+            if (data.state && data.state.boss) {
+              updateBossUI(data.state.boss);
+            }
+          }
+        } catch (err) {
+          console.error(err);
+        }
+      };
+
+      ws.onclose = () => {
+        setTimeout(connectWs, 2000);
+      };
+    }
+
+    connectWs();
+  </script>
+</body>
+</html>

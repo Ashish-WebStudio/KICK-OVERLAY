@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>All-In-One Stream HUD — OBS Browser Source</title>
+  <link rel="stylesheet" href="/css/overlay.css">
+  <style>
+    body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      position: relative;
+      background: transparent !important;
+      display: block;
+    }
+
+    /* Top Center: Alerts */
+    .hud-alerts {
+      position: absolute;
+      top: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 600px;
+      z-index: 100;
+    }
+
+    /* Top Right: Marathon Timer */
+    .hud-marathon {
+      position: absolute;
+      top: 30px;
+      right: 35px;
+      z-index: 50;
+      transform: scale(0.9);
+      transform-origin: top right;
+    }
+
+    /* Bottom Center: Goal Bar */
+    .hud-goal {
+      position: absolute;
+      bottom: 25px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.95);
+      z-index: 50;
+      transform-origin: bottom center;
+    }
+
+    /* Bottom Left: Boss Raid */
+    .hud-boss {
+      position: absolute;
+      bottom: 25px;
+      left: 35px;
+      z-index: 50;
+      transform: scale(0.9);
+      transform-origin: bottom left;
+    }
+
+    #sparkleCanvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 99;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="sparkleCanvas"></canvas>
+
+  <!-- 1. Top Center: Alerts -->
+  <div class="hud-alerts">
+    <div class="overlay-alert-container">
+      <div class="alert-box" id="alertBox">
+        <div class="alert-avatar" id="alertIcon">💚</div>
+        <div class="alert-content">
+          <div class="alert-badge" id="alertBadge">NEW FOLLOWER</div>
+          <div class="alert-title" id="alertTitle">Welcome <span id="alertUsername">KickStreamer</span>!</div>
+          <div class="alert-subtext" id="alertSubtext">Just joined the Kick stream family</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Top Right: Marathon Timer -->
+  <div class="hud-marathon">
+    <div class="marathon-widget" style="min-width: 340px; padding: 16px 20px;">
+      <div class="marathon-header">
+        <span class="marathon-tag">SUBATHON TIMER</span>
+        <span class="marathon-status">● LIVE</span>
+      </div>
+      <div class="marathon-digits" id="timerDigits" style="font-size: 40px; margin: 8px 0 10px;">08:42:19</div>
+      <div class="marathon-progress-bg">
+        <div class="marathon-progress-fill" id="timerBar" style="width: 72%;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Bottom Center: UPI Goal -->
+  <div class="hud-goal">
+    <div class="goal-widget" style="padding: 16px 24px; min-width: 420px;">
+      <div class="goal-top">
+        <span class="goal-label" id="goalTitle">UPI SUPPORT GOAL</span>
+        <span class="goal-item-name" id="goalItem" style="margin-top:0;">🎯 New Streaming PC</span>
+      </div>
+      <div class="goal-numbers" style="font-size: 28px; margin: 6px 0 8px;">
+        <span id="currentVal">₹7,850</span> <small id="targetVal">/ ₹10,000</small>
+      </div>
+      <div class="goal-bar-bg" style="height: 9px;">
+        <div class="goal-bar-fill" id="goalBarFill" style="width: 78.5%;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Bottom Left: Boss Raid -->
+  <div class="hud-boss">
+    <div class="boss-widget" style="padding: 16px 20px; min-width: 340px;">
+      <div class="boss-top">
+        <span class="boss-label">BOSS RAID</span>
+        <span style="font-size: 11px; font-weight: 800; color: #fff;" id="bossHpText">78 / 100 HP</span>
+      </div>
+      <div class="boss-title" id="bossName" style="font-size: 18px; margin-top: 4px;">CRYSTAL GUARDIAN</div>
+      <div class="boss-hp-bar" style="height: 8px; margin: 8px 0;">
+        <div class="boss-hp-fill" id="bossHpFill" style="width: 78%;"></div>
+      </div>
+      <div style="font-size: 10px; color: var(--kick-green); font-family: monospace;">Kick Chat: !attack or !hit</div>
+    </div>
+  </div>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const channelId = urlParams.get('channel') || 'KickStreamer';
+
+    // Alerts logic & Web Audio
+    const alertBox = document.getElementById('alertBox');
+    const alertIcon = document.getElementById('alertIcon');
+    const alertBadge = document.getElementById('alertBadge');
+    const alertTitle = document.getElementById('alertTitle');
+    const alertSubtext = document.getElementById('alertSubtext');
+    const canvas = document.getElementById('sparkleCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    let audioCtx = null;
+    function playAlertSound(type) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const notes = [440, 554.37, 659.25];
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+          gain.gain.setValueAtTime(0, now + idx * 0.08);
+          gain.gain.linearRampToValueAtTime(0.2, now + idx * 0.08 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 0.45);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.08);
+          osc.stop(now + idx * 0.08 + 0.5);
+        });
+      } catch (e) {}
+    }
+
+    const alertQueue = [];
+    let isShowing = false;
+    function queueAlert(alert) {
+      alertQueue.push(alert);
+      if (!isShowing) showNextAlert();
+    }
+
+    function showNextAlert() {
+      if (alertQueue.length === 0) { isShowing = false; return; }
+      isShowing = true;
+      const c = alertQueue.shift();
+
+      const avatarHtml = c.profile_picture 
+        ? `<img src="${c.profile_picture}" alt="${c.username}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">` 
+        : null;
+
+      if (c.alertType === 'follow') {
+        alertIcon.innerHTML = avatarHtml || '💚';
+        alertBadge.textContent = 'NEW FOLLOWER';
+        alertTitle.innerHTML = `Welcome <span>${c.username}</span>!`;
+        alertSubtext.textContent = c.message || 'Just followed the stream in real-time!';
+      } else if (c.alertType === 'sub') {
+        alertIcon.innerHTML = avatarHtml || '⭐';
+        alertBadge.textContent = 'NEW SUBSCRIBER';
+        alertTitle.innerHTML = `<span>${c.username}</span> Subscribed!`;
+        alertSubtext.textContent = `${c.tier || 'Tier 1'} · ${c.months || 1} Month Streak 🎉`;
+      } else if (c.alertType === 'gift') {
+        alertIcon.innerHTML = avatarHtml || '🎁';
+        alertBadge.textContent = 'GIFT SUB BOMB';
+        alertTitle.innerHTML = `<span>${c.username}</span>`;
+        alertSubtext.textContent = `Gifted ${c.count || 5} Subs! 🚀`;
+      } else if (c.alertType === 'tip') {
+        alertIcon.innerHTML = avatarHtml || '💰';
+        alertBadge.textContent = 'UPI / TIP DONATION';
+        alertTitle.innerHTML = `<span>${c.username}</span> · ${c.amount || '₹500'}`;
+        alertSubtext.textContent = c.message || 'Stream Donation';
+      }
+
+      playAlertSound(c.alertType);
+      alertBox.classList.remove('exit');
+      alertBox.classList.add('active');
+
+      setTimeout(() => {
+        alertBox.classList.remove('active');
+        alertBox.classList.add('exit');
+        setTimeout(showNextAlert, 500);
+      }, 5000);
+    }
+
+    // Marathon Timer
+    let totalSeconds = 31339;
+    let isRunning = true;
+    const timerDigits = document.getElementById('timerDigits');
+    const timerBar = document.getElementById('timerBar');
+
+    setInterval(() => {
+      if (isRunning && totalSeconds > 0) {
+        totalSeconds--;
+        const hrs = String(Math.floor(totalSeconds / 3600)).padStart(2, '0');
+        const mins = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0');
+        const secs = String(totalSeconds % 60).padStart(2, '0');
+        timerDigits.textContent = `${hrs}:${mins}:${secs}`;
+      }
+    }, 1000);
+
+    // Goal
+    function updateGoal(g) {
+      if (!g) return;
+      document.getElementById('goalTitle').textContent = (g.title || 'UPI GOAL').toUpperCase();
+      document.getElementById('goalItem').textContent = `🎯 ${g.item || 'Goal'}`;
+      document.getElementById('currentVal').textContent = `${g.currency || '₹'}${Number(g.current || 0).toLocaleString()}`;
+      document.getElementById('targetVal').textContent = `/ ${g.currency || '₹'}${Number(g.target || 10000).toLocaleString()}`;
+      const pct = Math.min(100, ((g.current || 0) / (g.target || 10000)) * 100);
+      document.getElementById('goalBarFill').style.width = `${pct}%`;
+    }
+
+    // Boss
+    function updateBoss(b) {
+      if (!b) return;
+      document.getElementById('bossName').textContent = b.name || 'CRYSTAL GUARDIAN';
+      const cur = b.hp ?? 78;
+      const max = b.maxHp ?? 100;
+      document.getElementById('bossHpText').textContent = `${cur} / ${max} HP`;
+      document.getElementById('bossHpFill').style.width = `${(cur / max) * 100}%`;
+    }
+
+    // WebSocket Sync
+    function connectWs() {
+      const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const ws = new WebSocket(`${protocol}//${location.host}/?channel=${encodeURIComponent(channelId)}`);
+
+      ws.onmessage = (e) => {
+        try {
+          const d = JSON.parse(e.data);
+          if (d.type === 'TRIGGER_ALERT') {
+            queueAlert(d.alert);
+          } else if (d.type === 'INIT_STATE' || d.type === 'STATE_UPDATE') {
+            if (d.state) {
+              if (d.state.goal) updateGoal(d.state.goal);
+              if (d.state.boss) updateBoss(d.state.boss);
+              if (d.state.marathon) {
+                totalSeconds = d.state.marathon.totalSeconds ?? totalSeconds;
+                isRunning = d.state.marathon.isRunning ?? isRunning;
+              }
+            }
+          }
+        } catch (err) {}
+      };
+      ws.onclose = () => setTimeout(connectWs, 2000);
+    }
+    connectWs();
+  </script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Marathon Subathon Overlay — OBS Browser Source</title>
+  <link rel="stylesheet" href="/css/overlay.css">
+  <style>
+    .flash-add {
+      animation: flashGreen 0.6s ease;
+    }
+    @keyframes flashGreen {
+      0% { transform: scale(1); filter: brightness(1); }
+      50% { transform: scale(1.05); filter: brightness(1.6); }
+      100% { transform: scale(1); filter: brightness(1); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="marathon-widget" id="marathonWidget">
+    <div class="marathon-header">
+      <span class="marathon-tag">SUBATHON MARATHON</span>
+      <span class="marathon-status" id="marathonStatus">
+        <span style="display:inline-block; width:6px; height:6px; background:var(--kick-green); border-radius:50%; box-shadow:0 0 6px var(--kick-green);"></span>
+        LIVE TIMER
+      </span>
+    </div>
+
+    <div class="marathon-digits" id="timerDigits">08:42:19</div>
+
+    <div class="marathon-progress-bg">
+      <div class="marathon-progress-fill" id="timerBar" style="width: 72%;"></div>
+    </div>
+
+    <div class="marathon-footer">
+      <span>KICK SUBATHON</span>
+      <b>+ 15 MIN ON SUB / + 5 MIN ON GIFT</b>
+    </div>
+  </div>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const channelId = urlParams.get('channel') || 'KickStreamer';
+
+    let totalSeconds = 31339; // 08:42:19
+    let isRunning = true;
+    let initialTarget = 36000; // 10 hrs reference
+
+    const digitsEl = document.getElementById('timerDigits');
+    const barEl = document.getElementById('timerBar');
+    const statusEl = document.getElementById('marathonStatus');
+    const widgetEl = document.getElementById('marathonWidget');
+
+    function renderTime() {
+      const hrs = String(Math.floor(totalSeconds / 3600)).padStart(2, '0');
+      const mins = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0');
+      const secs = String(totalSeconds % 60).padStart(2, '0');
+      digitsEl.textContent = `${hrs}:${mins}:${secs}`;
+
+      const pct = Math.min(100, Math.max(5, (totalSeconds / initialTarget) * 100));
+      barEl.style.width = `${pct}%`;
+    }
+
+    // Tick every 1 second
+    setInterval(() => {
+      if (isRunning && totalSeconds > 0) {
+        totalSeconds--;
+        renderTime();
+      }
+    }, 1000);
+
+    // Connect WebSocket
+    function connectWs() {
+      const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const ws = new WebSocket(`${protocol}//${location.host}/?channel=${encodeURIComponent(channelId)}`);
+
+      ws.onmessage = (e) => {
+        try {
+          const data = JSON.parse(e.data);
+          if (data.type === 'INIT_STATE' || data.type === 'STATE_UPDATE') {
+            if (data.state && data.state.marathon) {
+              const oldSecs = totalSeconds;
+              totalSeconds = data.state.marathon.totalSeconds ?? totalSeconds;
+              isRunning = data.state.marathon.isRunning ?? isRunning;
+
+              if (totalSeconds > oldSecs) {
+                widgetEl.classList.remove('flash-add');
+                void widgetEl.offsetWidth; // retrigger reflow
+                widgetEl.classList.add('flash-add');
+              }
+
+              statusEl.innerHTML = isRunning 
+                ? '<span style="display:inline-block; width:6px; height:6px; background:var(--kick-green); border-radius:50%; box-shadow:0 0 6px var(--kick-green);"></span> LIVE TIMER'
+                : '<span style="display:inline-block; width:6px; height:6px; background:#fca518; border-radius:50%;"></span> PAUSED';
+
+              renderTime();
+            }
+          }
+        } catch (err) {
+          console.error(err);
+        }
+      };
+
+      ws.onclose = () => {
+        setTimeout(connectWs, 2000);
+      };
+    }
+
+    renderTime();
+    connectWs();
+  </script>
+</body>
+</html>

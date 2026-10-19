@@ -1,0 +1,449 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800;900&family=JetBrains+Mono:wght@700;800&family=Bebas+Neue&display=swap');
+
+:root {
+  --kick-green: #53fc18;
+  --kick-green-glow: 0 0 20px rgba(83, 252, 24, 0.7);
+  --bg-dark: rgba(10, 16, 13, 0.94);
+  --border-neon: 1px solid rgba(83, 252, 24, 0.5);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background: transparent !important;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  color: #fff;
+  overflow: hidden;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ===============================
+   1. ALERTS BAR OVERLAY
+=============================== */
+.overlay-alert-container {
+  position: relative;
+  width: 100%;
+  max-width: 620px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.alert-box {
+  width: 100%;
+  background: linear-gradient(135deg, rgba(8, 15, 12, 0.96) 0%, rgba(14, 27, 20, 0.97) 100%);
+  border: 2px solid var(--kick-green);
+  border-radius: 18px;
+  padding: 20px 24px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.8), 0 0 35px rgba(83, 252, 24, 0.35);
+  position: relative;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(-40px) scale(0.9);
+  transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.alert-box.active {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.alert-box.exit {
+  opacity: 0;
+  transform: translateY(-30px) scale(0.95);
+  transition: all 0.4s ease-in;
+}
+
+/* Glowing scanning light line */
+.alert-box::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--kick-green), transparent);
+  animation: scanAlert 2s infinite ease-in-out;
+}
+
+@keyframes scanAlert {
+  0% { left: -100%; }
+  100% { left: 100%; }
+}
+
+.alert-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #060a08;
+  border: 2px solid var(--kick-green);
+  box-shadow: 0 0 16px rgba(83, 252, 24, 0.5);
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  flex-shrink: 0;
+  overflow: hidden;
+  animation: bounceGlow 2s infinite alternate;
+}
+
+.alert-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+@keyframes bounceGlow {
+  0% { transform: scale(1); box-shadow: 0 0 10px rgba(83, 252, 24, 0.4); }
+  100% { transform: scale(1.06); box-shadow: 0 0 22px rgba(83, 252, 24, 0.8); }
+}
+
+.alert-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.alert-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  color: var(--kick-green);
+  text-transform: uppercase;
+  margin-bottom: 2px;
+  text-shadow: 0 0 10px rgba(83, 252, 24, 0.5);
+}
+
+.alert-title {
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.alert-title span {
+  color: var(--kick-green);
+  text-shadow: 0 0 15px rgba(83, 252, 24, 0.6);
+}
+
+.alert-subtext {
+  font-size: 13px;
+  color: #9cb0a5;
+  font-weight: 600;
+  margin-top: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.alert-sparkles {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+
+/* ===============================
+   2. MARATHON / SUBATHON TIMER
+=============================== */
+.marathon-widget {
+  background: linear-gradient(135deg, rgba(8, 15, 12, 0.95), rgba(13, 24, 18, 0.95));
+  border: 2px solid rgba(83, 252, 24, 0.4);
+  border-radius: 18px;
+  padding: 20px 28px;
+  min-width: 380px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), 0 0 25px rgba(83, 252, 24, 0.2);
+}
+
+.marathon-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.marathon-tag {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  color: var(--kick-green);
+}
+
+.marathon-status {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--kick-green);
+  background: rgba(83, 252, 24, 0.15);
+  border: 1px solid rgba(83, 252, 24, 0.35);
+  padding: 3px 8px;
+  border-radius: 99px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.marathon-digits {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 52px;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: 2px;
+  text-shadow: 0 0 20px rgba(83, 252, 24, 0.35);
+  line-height: 1.1;
+  margin: 12px 0 14px;
+}
+
+.marathon-progress-bg {
+  height: 10px;
+  background: #14221a;
+  border-radius: 99px;
+  overflow: hidden;
+  border: 1px solid rgba(83, 252, 24, 0.2);
+}
+
+.marathon-progress-fill {
+  height: 100%;
+  background: var(--kick-green);
+  border-radius: 99px;
+  box-shadow: 0 0 12px var(--kick-green);
+  transition: width 0.3s linear;
+}
+
+.marathon-footer {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  color: #798f83;
+  margin-top: 10px;
+}
+
+.marathon-footer b {
+  color: var(--kick-green);
+}
+
+/* ===============================
+   3. UPI / GOAL PROGRESS BAR
+=============================== */
+.goal-widget {
+  background: linear-gradient(135deg, rgba(8, 15, 12, 0.95), rgba(13, 24, 18, 0.95));
+  border: 2px solid rgba(83, 252, 24, 0.4);
+  border-radius: 18px;
+  padding: 22px 28px;
+  min-width: 440px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), 0 0 25px rgba(83, 252, 24, 0.2);
+}
+
+.goal-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.goal-label {
+  font-size: 11px;
+  letter-spacing: 3px;
+  font-weight: 900;
+  color: var(--kick-green);
+}
+
+.goal-item-name {
+  font-size: 13px;
+  font-weight: 800;
+  color: #c7d6ce;
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.goal-numbers {
+  font-size: 38px;
+  font-weight: 900;
+  margin: 10px 0 12px;
+  letter-spacing: -0.5px;
+}
+
+.goal-numbers small {
+  font-size: 18px;
+  color: #6d8276;
+  font-weight: 700;
+}
+
+.goal-bar-bg {
+  height: 12px;
+  background: #14221a;
+  border-radius: 99px;
+  overflow: hidden;
+  border: 1px solid rgba(83, 252, 24, 0.25);
+}
+
+.goal-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #32b509, var(--kick-green));
+  box-shadow: 0 0 16px var(--kick-green);
+  border-radius: 99px;
+  transition: width 0.6s cubic-bezier(0.1, 0.9, 0.2, 1);
+}
+
+.goal-stats {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #798f83;
+  margin-top: 10px;
+  font-weight: 700;
+}
+
+.goal-stats b {
+  color: var(--kick-green);
+}
+
+/* ===============================
+   4. CHAT BOSS RAID GAME
+=============================== */
+.boss-widget {
+  background: linear-gradient(135deg, rgba(8, 15, 12, 0.96), rgba(13, 24, 18, 0.96));
+  border: 2px solid rgba(83, 252, 24, 0.4);
+  border-radius: 18px;
+  padding: 20px 24px;
+  min-width: 400px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), 0 0 25px rgba(83, 252, 24, 0.2);
+}
+
+.boss-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.boss-label {
+  font-size: 10px;
+  letter-spacing: 2.5px;
+  color: var(--kick-green);
+  font-weight: 900;
+}
+
+.boss-title {
+  font-size: 22px;
+  font-weight: 900;
+  color: #fff;
+}
+
+.boss-hp-bar {
+  height: 12px;
+  background: #16241c;
+  border-radius: 99px;
+  overflow: hidden;
+  margin: 10px 0;
+  border: 1px solid rgba(83, 252, 24, 0.3);
+}
+
+.boss-hp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #e62020, var(--kick-green));
+  transition: width 0.3s ease;
+  box-shadow: 0 0 12px var(--kick-green);
+}
+
+.boss-attacks {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.boss-attack-pill {
+  background: #0d1712;
+  border: 1px solid #1a2a21;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 11px;
+}
+
+.boss-attack-pill b {
+  color: var(--kick-green);
+}
+
+/* ===============================
+   5. NOW PLAYING MUSIC
+=============================== */
+.music-widget {
+  background: linear-gradient(135deg, rgba(8, 15, 12, 0.96), rgba(13, 24, 18, 0.96));
+  border: 2px solid rgba(83, 252, 24, 0.4);
+  border-radius: 18px;
+  padding: 18px 24px;
+  min-width: 380px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), 0 0 25px rgba(83, 252, 24, 0.2);
+}
+
+.music-vinyl {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  border: 2px solid var(--kick-green);
+  background: #09120e;
+  display: grid;
+  place-items: center;
+  color: var(--kick-green);
+  font-size: 22px;
+  flex-shrink: 0;
+  animation: spinMusic 8s linear infinite;
+  box-shadow: 0 0 14px rgba(83, 252, 24, 0.4);
+}
+
+@keyframes spinMusic {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.music-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.music-label {
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--kick-green);
+  font-weight: 900;
+}
+
+.music-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.music-artist {
+  font-size: 11px;
+  color: #7f9488;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

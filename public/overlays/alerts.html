@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kick Alerts Overlay — OBS Browser Source</title>
+  <link rel="stylesheet" href="/css/overlay.css">
+  <style>
+    /* Particle canvas overlay */
+    #sparkleCanvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 5;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="sparkleCanvas"></canvas>
+
+  <div class="overlay-alert-container">
+    <div class="alert-box" id="alertBox">
+      <div class="alert-avatar" id="alertIcon">💚</div>
+      <div class="alert-content">
+        <div class="alert-badge" id="alertBadge">NEW FOLLOWER</div>
+        <div class="alert-title" id="alertTitle">Welcome <span id="alertUsername">KickStreamer</span>!</div>
+        <div class="alert-subtext" id="alertSubtext">Just joined the Kick stream family</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const channelId = urlParams.get('channel') || 'KickStreamer';
+
+    const alertBox = document.getElementById('alertBox');
+    const alertIcon = document.getElementById('alertIcon');
+    const alertBadge = document.getElementById('alertBadge');
+    const alertTitle = document.getElementById('alertTitle');
+    const alertUsername = document.getElementById('alertUsername');
+    const alertSubtext = document.getElementById('alertSubtext');
+    const canvas = document.getElementById('sparkleCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // Web Audio Synthesized Chime (100% reliable, zero external file dependency!)
+    let audioCtx = null;
+    function playAlertSound(type) {
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+
+        const now = audioCtx.currentTime;
+        const notes = type === 'gift' || type === 'tip' 
+          ? [523.25, 659.25, 783.99, 1046.50] // C5, E5, G5, C6 (Celebration chord)
+          : [440, 554.37, 659.25]; // A4, C#5, E5 (Bright Kick Chime)
+
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+
+          gain.gain.setValueAtTime(0, now + idx * 0.08);
+          gain.gain.linearRampToValueAtTime(0.2, now + idx * 0.08 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 0.45);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          osc.start(now + idx * 0.08);
+          osc.stop(now + idx * 0.08 + 0.5);
+        });
+      } catch (e) {
+        console.warn('Audio play restricted until user gesture or OBS interaction:', e);
+      }
+    }
+
+    // Particle Burst System
+    let particles = [];
+    function triggerSparks() {
+      particles = [];
+      const count = 40;
+      const centerX = canvas.width / 2;
+      const centerY = canvas.height / 2;
+
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 6 + 2;
+        particles.push({
+          x: centerX,
+          y: centerY,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          size: Math.random() * 4 + 2,
+          color: Math.random() > 0.3 ? '#53fc18' : '#ffffff',
+          alpha: 1,
+          life: 0.95
+        });
+      }
+      animateParticles();
+    }
+
+    function animateParticles() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach((p, idx) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.alpha *= p.life;
+
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = '#53fc18';
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        if (p.alpha < 0.05) {
+          particles.splice(idx, 1);
+        }
+      });
+
+      if (particles.length > 0) {
+        requestAnimationFrame(animateParticles);
+      }
+    }
+
+    // Alert Queue and Display
+    const alertQueue = [];
+    let isShowing = false;
+
+    function queueAlert(alert) {
+      alertQueue.push(alert);
+      if (!isShowing) {
+        showNextAlert();
+      }
+    }
+
+    function showNextAlert() {
+      if (alertQueue.length === 0) {
+        isShowing = false;
+        return;
+      }
+
+      isShowing = true;
+      const current = alertQueue.shift();
+
+      const avatarHtml = current.profile_picture 
+        ? `<img src="${current.profile_picture}" alt="${escapeHtml(current.username)}">` 
+        : null;
+
+      if (current.alertType === 'follow') {
+        alertIcon.innerHTML = avatarHtml || '💚';
+        alertBadge.textContent = 'NEW FOLLOWER';
+        alertTitle.innerHTML = `Welcome <span>${escapeHtml(current.username)}</span>!`;
+        alertSubtext.textContent = current.message || 'Just followed your Kick stream in real-time!';
+      } else if (current.alertType === 'sub') {
+        alertIcon.innerHTML = avatarHtml || '⭐';
+        alertBadge.textContent = 'NEW SUBSCRIBER';
+        alertTitle.innerHTML = `<span>${escapeHtml(current.username)}</span> Subscribed!`;
+        alertSubtext.textContent = `${current.tier || 'Tier 1'} · ${current.months || 1} Month Streak 🎉`;
+      } else if (current.alertType === 'gift') {
+        alertIcon.innerHTML = avatarHtml || '🎁';
+        alertBadge.textContent = 'COMMUNITY GIFT SUB BOMB';
+        alertTitle.innerHTML = `<span>${escapeHtml(current.username)}</span>`;
+        alertSubtext.textContent = `Gifted ${current.count || 5} Subs to the community! 🚀`;
+      } else if (current.alertType === 'tip') {
+        alertIcon.innerHTML = avatarHtml || '💰';
+        alertBadge.textContent = 'UPI / TIP DONATION';
+        alertTitle.innerHTML = `<span>${escapeHtml(current.username)}</span> · ${escapeHtml(current.amount || '₹500')}`;
+        alertSubtext.textContent = current.message || 'Thank you for supporting the stream!';
+      }
+
+      playAlertSound(current.alertType);
+      triggerSparks();
+
+      alertBox.classList.remove('exit');
+      alertBox.classList.add('active');
+
+      setTimeout(() => {
+        alertBox.classList.remove('active');
+        alertBox.classList.add('exit');
+        setTimeout(() => {
+          showNextAlert();
+        }, 500);
+      }, 5000);
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // Connect WebSocket
+    function connectWs() {
+      const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const ws = new WebSocket(`${protocol}//${location.host}/?channel=${encodeURIComponent(channelId)}`);
+
+      ws.onmessage = (e) => {
+        try {
+          const data = JSON.parse(e.data);
+          if (data.type === 'TRIGGER_ALERT') {
+            queueAlert(data.alert);
+          }
+        } catch (err) {
+          console.error(err);
+        }
+      };
+
+      ws.onclose = () => {
+        setTimeout(connectWs, 2000);
+      };
+    }
+
+    connectWs();
+
+    // Show initial sample alert on first load
+    setTimeout(() => {
+      queueAlert({
+        alertType: 'follow',
+        username: 'KickViewer_1',
+        timestamp: Date.now()
+      });
+    }, 800);
+  </script>
+</body>
+</html>

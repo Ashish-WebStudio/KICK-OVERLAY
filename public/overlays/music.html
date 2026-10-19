@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Now Playing Music Overlay — OBS Browser Source</title>
+  <link rel="stylesheet" href="/css/overlay.css">
+</head>
+<body>
+
+  <div class="music-widget">
+    <div class="music-vinyl">🎵</div>
+    <div class="music-info">
+      <div class="music-label">NOW PLAYING · SPOTIFY</div>
+      <div class="music-title" id="musicTitle">Midnight City</div>
+      <div class="music-artist" id="musicArtist">M83 · Synthwave Live</div>
+      <div style="height: 4px; background: #132219; border-radius: 99px; margin-top: 8px; overflow: hidden;">
+        <div id="musicBar" style="height: 100%; width: 68%; background: var(--kick-green); border-radius: 99px; box-shadow: 0 0 8px var(--kick-green);"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const channelId = urlParams.get('channel') || 'KickStreamer';
+
+    const titleEl = document.getElementById('musicTitle');
+    const artistEl = document.getElementById('musicArtist');
+    const barEl = document.getElementById('musicBar');
+
+    function connectWs() {
+      const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const ws = new WebSocket(`${protocol}//${location.host}/?channel=${encodeURIComponent(channelId)}`);
+
+      ws.onmessage = (e) => {
+        try {
+          const data = JSON.parse(e.data);
+          if (data.type === 'INIT_STATE' || data.type === 'STATE_UPDATE') {
+            if (data.state && data.state.music) {
+              titleEl.textContent = data.state.music.title || 'Midnight City';
+              artistEl.textContent = data.state.music.artist || 'M83';
+              barEl.style.width = `${data.state.music.progress || 68}%`;
+            }
+          }
+        } catch (err) {
+          console.error(err);
+        }
+      };
+
+      ws.onclose = () => {
+        setTimeout(connectWs, 2000);
+      };
+    }
+
+    connectWs();
+  </script>
+</body>
+</html>
