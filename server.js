@@ -367,14 +367,39 @@ function handleKickWebhookPayload(channelId, body, headers = {}) {
   return { success: true, eventType, alert: alertPayload };
 }
 
-// Kick Webhook Route (Standard /api/kick/webhook & /api/kick/webhook/:channel)
+// Kick Webhook GET Verification Route (Used by Kick/Svix to test webhook URL)
+app.get(['/api/kick/webhook', '/api/kick/webhook/:channel'], (req, res) => {
+  const channel = req.params.channel || 'default';
+  res.status(200).json({
+    status: 'active',
+    channel,
+    message: `Kick Webhook endpoint for ${channel} is active and listening for live events.`
+  });
+});
+
+// Kick OAuth Callback Route (For Kick App Authorization Redirect)
+app.get(['/api/kick/callback', '/oauth/kick/callback'], (req, res) => {
+  const code = req.query.code;
+  const channel = req.query.channel || req.query.state || 'ashish307';
+  if (channel) {
+    connectKickPusher(channel);
+  }
+  res.redirect(`/setup?connected=true&channel=${encodeURIComponent(channel || 'ashish307')}`);
+});
+
+// Kick Webhook POST Route (Receives follows, subscriptions, gifts, kicks, and chat)
 app.post(['/api/kick/webhook', '/api/kick/webhook/:channel'], (req, res) => {
   // Determine target channel from route params, query, or broadcaster in payload
   const targetChannel = req.params.channel || 
                         req.query.channel || 
                         req.body.broadcaster?.channel_slug || 
                         req.body.broadcaster?.username || 
-                        'KickStreamer';
+                        'ashish307';
+
+  // Handle Kick verification or ping events
+  if (req.body.event === 'ping' || req.body.type === 'webhook.ping' || req.body.challenge) {
+    return res.status(200).json({ challenge: req.body.challenge, success: true });
+  }
 
   const channel = getChannel(targetChannel);
 
@@ -394,7 +419,6 @@ app.post(['/api/kick/webhook', '/api/kick/webhook/:channel'], (req, res) => {
       
       if (svixSignature !== expectedSig) {
         console.warn(`[Kick Webhook] Signature mismatch for channel ${targetChannel}`);
-        // Return 401 if strict validation requested, or continue in dev mode
       }
     } catch (e) {
       console.error('Svix validation error:', e);
@@ -675,8 +699,9 @@ app.post('/api/kick/connect', (req, res) => {
   res.json({ success: true, message: `Connecting live to Kick channel: ${safe}` });
 });
 
-// Auto-connect default channel on startup
+// Auto-connect channels on startup
 setTimeout(() => {
+  connectKickPusher('ashish307');
   connectKickPusher('KickStreamer');
 }, 1000);
 
