@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QR Code Overlay — OBS Browser Source</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: transparent !important;
+      margin: 0;
+      padding: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .qr-square-card {
+      position: relative;
+      width: 220px;
+      height: 220px;
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 10px;
+      border: 3px solid #53fc18;
+      box-shadow: 0 0 25px rgba(83, 252, 24, 0.45), 0 10px 24px rgba(0, 0, 0, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .qr-square-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 10px;
+      display: block;
+    }
+
+    /* Subtle Cyber Reticles */
+    .qr-corner {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .qr-corner.tl { top: 6px; left: 6px; border-top: 3px solid #000; border-left: 3px solid #000; }
+    .qr-corner.tr { top: 6px; right: 6px; border-top: 3px solid #000; border-right: 3px solid #000; }
+    .qr-corner.bl { bottom: 6px; left: 6px; border-bottom: 3px solid #000; border-left: 3px solid #000; }
+    .qr-corner.br { bottom: 6px; right: 6px; border-bottom: 3px solid #000; border-right: 3px solid #000; }
+
+    /* Animated Scanning Laser Line */
+    .qr-laser {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, #53fc18, #ffffff, #53fc18, transparent);
+      box-shadow: 0 0 10px #53fc18, 0 0 18px #53fc18;
+      animation: laserSweep 2.5s infinite ease-in-out;
+      pointer-events: none;
+      z-index: 6;
+    }
+    @keyframes laserSweep {
+      0% { top: 4%; opacity: 0; }
+      15% { opacity: 1; }
+      85% { opacity: 1; }
+      100% { top: 94%; opacity: 0; }
+    }
+
+    .flash-pulse {
+      animation: flashPulse 0.7s ease;
+    }
+    @keyframes flashPulse {
+      0% { transform: scale(1); filter: brightness(1); }
+      50% { transform: scale(1.05); filter: brightness(1.4) drop-shadow(0 0 25px rgba(83, 252, 24, 0.9)); }
+      100% { transform: scale(1); filter: brightness(1); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="qr-square-card" id="qrCard">
+    <div class="qr-corner tl"></div>
+    <div class="qr-corner tr"></div>
+    <div class="qr-corner bl"></div>
+    <div class="qr-corner br"></div>
+    <div class="qr-laser" id="laserLine"></div>
+    <img id="qrImg" src="/image.png" alt="QR Code">
+  </div>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const channelId = urlParams.get('channel') || 'Ash_Vex';
+    const customSrc = urlParams.get('src') || urlParams.get('img');
+    const sizeParam = urlParams.get('size');
+    const laserParam = urlParams.get('laser'); // '0' to disable laser
+
+    const qrCard = document.getElementById('qrCard');
+    const qrImg = document.getElementById('qrImg');
+    const laserLine = document.getElementById('laserLine');
+
+    if (laserParam === '0') {
+      laserLine.style.display = 'none';
+    }
+
+    if (sizeParam) {
+      const s = parseInt(sizeParam);
+      if (s > 50) {
+        qrCard.style.width = `${s}px`;
+        qrCard.style.height = `${s}px`;
+      }
+    }
+
+    if (customSrc) {
+      qrImg.src = customSrc;
+    }
+
+    // Connect WebSocket for live reactions
+    function connectWs() {
+      const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const ws = new WebSocket(`${protocol}//${location.host}/?channel=${encodeURIComponent(channelId)}`);
+
+      ws.onmessage = (e) => {
+        try {
+          const data = JSON.parse(e.data);
+          if (data.type === 'TRIGGER_ALERT') {
+            qrCard.classList.remove('flash-pulse');
+            void qrCard.offsetWidth;
+            qrCard.classList.add('flash-pulse');
+          } else if ((data.type === 'INIT_STATE' || data.type === 'STATE_UPDATE') && data.state?.upi?.qrImage) {
+            if (!customSrc) {
+              qrImg.src = data.state.upi.qrImage;
+            }
+          }
+        } catch (err) {}
+      };
+
+      ws.onclose = () => {
+        setTimeout(connectWs, 2000);
+      };
+    }
+
+    connectWs();
+  </script>
+</body>
+</html>

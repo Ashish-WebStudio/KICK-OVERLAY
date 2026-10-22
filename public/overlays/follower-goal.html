@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kick Followers Goal Overlay — Broadcast HUD</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Rajdhani:wght@700;800&family=Outfit:wght@700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --kick-green: #53fc18;
+      --kick-dark: #070e0a;
+      --kick-border: rgba(83, 252, 24, 0.4);
+      --kick-glow: rgba(83, 252, 24, 0.6);
+      --font-main: 'Montserrat', sans-serif;
+      --font-display: 'Rajdhani', sans-serif;
+      --font-num: 'Outfit', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: transparent !important;
+      overflow: hidden;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 24px 28px;
+      font-family: var(--font-main);
+      user-select: none;
+    }
+
+    .follower-hud-container {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      position: relative;
+      filter: drop-shadow(0 10px 25px rgba(0, 0, 0, 0.9));
+    }
+
+    /* 1. TOP HEADER ROW (Kick Badge + Category + Percentage) */
+    .hud-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 520px;
+      margin-bottom: 7px;
+      padding: 0 8px;
+    }
+
+    .hud-tag-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .kick-logo-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #030805;
+      border: 1px solid var(--kick-green);
+      color: var(--kick-green);
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      box-shadow: 0 0 10px rgba(83, 252, 24, 0.3);
+      text-transform: uppercase;
+    }
+
+    .kick-dot {
+      width: 6px;
+      height: 6px;
+      background: var(--kick-green);
+      border-radius: 50%;
+      box-shadow: 0 0 6px var(--kick-green);
+      animation: pulseDot 1.4s infinite ease-in-out;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    .hud-category-tag {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 800;
+      color: #00e5ff;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.9), 0 0 8px rgba(0, 229, 255, 0.4);
+    }
+
+    .hud-pct-badge {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 800;
+      color: #ffffff;
+      background: rgba(10, 22, 14, 0.85);
+      border: 1px solid rgba(83, 252, 24, 0.3);
+      padding: 2px 10px;
+      border-radius: 9999px;
+      letter-spacing: 0.5px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.6);
+    }
+
+    /* 2. MAIN CAPSULE GOAL BAR */
+    .capsule-bar {
+      position: relative;
+      width: 520px;
+      height: 44px;
+      background: rgba(9, 16, 12, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 9999px;
+      border: 2px solid #ffffff;
+      box-shadow: 
+        0 6px 20px rgba(0, 0, 0, 0.9),
+        0 0 16px rgba(83, 252, 24, 0.35),
+        inset 0 1px 1px rgba(255, 255, 255, 0.4);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+
+    /* Electric Neon Progress Fill */
+    .capsule-fill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 0%;
+      background: linear-gradient(90deg, #2ea807 0%, #46e012 40%, #5dfc20 85%, #88ff59 100%);
+      box-shadow: 
+        0 0 24px rgba(83, 252, 24, 0.85),
+        inset 0 1px 2px rgba(255, 255, 255, 0.6);
+      transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 1;
+    }
+
+    /* Slanted Diagonal Scanline Stripes */
+    .capsule-fill::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(255, 255, 255, 0.25) 0px,
+        rgba(255, 255, 255, 0.25) 12px,
+        transparent 12px,
+        transparent 24px
+      );
+      background-size: 34px 34px;
+      animation: stripeScroll 1.4s linear infinite;
+    }
+
+    @keyframes stripeScroll {
+      0% { background-position: 0 0; }
+      100% { background-position: 34px 0; }
+    }
+
+    /* Bright Glowing Leader Edge at tip of the bar */
+    .capsule-leader-edge {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      right: 0;
+      width: 5px;
+      background: #ffffff;
+      box-shadow: 0 0 14px 4px #ffffff, 0 0 25px 8px var(--kick-green);
+      z-index: 2;
+    }
+
+    /* Glossy Glass Highlight on Top Half */
+    .capsule-sheen {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 48%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0.03) 100%);
+      border-top-left-radius: 9999px;
+      border-top-right-radius: 9999px;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    /* Text Layer */
+    .capsule-text-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      pointer-events: none;
+    }
+
+    /* Current Follower Counter */
+    .count-badge-wrap {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .count-current {
+      font-family: var(--font-num);
+      font-size: 24px;
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 
+        0 1px 3px rgba(0, 0, 0, 0.95),
+        0 2px 6px rgba(0, 0, 0, 0.85);
+      letter-spacing: -0.5px;
+      transition: transform 0.3s;
+    }
+
+    /* Center Goal Title */
+    .goal-center-title {
+      font-family: var(--font-main);
+      font-size: 16px;
+      font-weight: 900;
+      color: #ffffff;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+      text-shadow: 
+        0 2px 4px rgba(0, 0, 0, 0.95),
+        0 3px 8px rgba(0, 0, 0, 0.85);
+    }
+
+    /* Target Follower Count */
+    .count-target {
+      font-family: var(--font-num);
+      font-size: 24px;
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 
+        0 1px 3px rgba(0, 0, 0, 0.95),
+        0 2px 6px rgba(0, 0, 0, 0.85);
+      letter-spacing: -0.5px;
+      text-align: right;
+    }
+
+    /* 3. SUB-HUD RECENT FOLLOWER BANNER */
+    .recent-follower-card {
+      margin-top: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      background: linear-gradient(135deg, rgba(6, 14, 9, 0.96) 0%, rgba(10, 24, 15, 0.98) 100%);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1.5px solid var(--kick-green);
+      padding: 7px 18px;
+      border-radius: 9999px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.85), 0 0 16px rgba(83, 252, 24, 0.35);
+      transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .recent-follower-icon {
+      font-size: 16px;
+      color: var(--kick-green);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 0 8px var(--kick-green));
+      animation: sparkle 2s infinite ease-in-out;
+    }
+
+    @keyframes sparkle {
+      0%, 100% { transform: scale(1) rotate(0deg); }
+      50% { transform: scale(1.2) rotate(10deg); filter: drop-shadow(0 0 8px var(--kick-green)); }
+    }
+
+    .recent-follower-label {
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 800;
+      color: #b2cfbe;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+    }
+
+    .recent-follower-name {
+      font-family: var(--font-main);
+      font-size: 16px;
+      font-weight: 900;
+      color: #53fc18;
+      background: rgba(83, 252, 24, 0.16);
+      border: 1px solid rgba(83, 252, 24, 0.5);
+      padding: 3px 14px;
+      border-radius: 9999px;
+      letter-spacing: 0.5px;
+      text-shadow: 0 0 14px rgba(83, 252, 24, 0.9), 0 2px 4px rgba(0, 0, 0, 0.95);
+      box-shadow: 0 0 12px rgba(83, 252, 24, 0.3);
+      transition: all 0.3s;
+      max-width: 260px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .recent-follower-name.waiting {
+      color: #9cb0a5;
+      background: rgba(255, 255, 255, 0.05);
+      border-color: rgba(255, 255, 255, 0.15);
+      text-shadow: none;
+      box-shadow: none;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    /* Pop Animation on New Follower */
+    .new-follower-flash {
+      animation: flashPulse 1.2s cubic-bezier(0.1, 0.9, 0.2, 1);
+    }
+
+    @keyframes flashPulse {
+      0% { transform: scale(1); border-color: #ffffff; box-shadow: 0 0 16px rgba(83, 252, 24, 0.35); }
+      35% { transform: scale(1.035); border-color: var(--kick-green); box-shadow: 0 0 35px rgba(83, 252, 24, 0.95), inset 0 0 20px rgba(83, 252, 24, 0.6); }
+      100% { transform: scale(1); border-color: #ffffff; box-shadow: 0 0 16px rgba(83, 252, 24, 0.35); }
+    }
+
+    .name-bump {
+      animation: namePop 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes namePop {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.25); color: var(--kick-green); }
+      100% { transform: scale(1); }
+    }
+
+    /* Particle Canvas */
+    #celebrationCanvas {
+      position: absolute;
+      top: -40px;
+      left: -40px;
+      width: calc(100% + 80px);
+      height: calc(100% + 80px);
+      pointer-events: none;
+      z-index: 20;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="celebrationCanvas"></canvas>
+
+  <div class="follower-hud-container" id="hudContainer">
+    
+    <!-- Top Header: Kick Logo Badge + Stream Category + Percentage -->
+    <div class="hud-top-bar">
+      <div class="hud-tag-wrap">
+        <div class="kick-logo-badge">
+          <span class="kick-dot"></span>
+          <span>KICK</span>
+        </div>
+        <div class="hud-category-tag" id="locationTag">LIVE STREAM</div>
+      </div>
+      <div class="hud-pct-badge" id="pctBadge">0%</div>
+    </div>
+
+    <!-- Capsule Main Goal Bar -->
+    <div class="capsule-bar" id="capsuleBar">
+      <div class="capsule-fill" id="capsuleFill">
+        <div class="capsule-leader-edge"></div>
+      </div>
+      <div class="capsule-sheen"></div>
+
+      <div class="capsule-text-layer">
+        <div class="count-badge-wrap">
+          <span class="count-current" id="currentCount">--</span>
+        </div>
+        <span class="goal-center-title" id="goalTitle">FOLLOWERS GOAL</span>
+        <span class="count-target" id="targetCount">--</span>
+      </div>
+    </div>
+
+    <!-- Sub-HUD: Recent Follower Pill -->
+    <div class="recent-follower-card" id="recentFollowerCard">
+      <span class="recent-follower-icon">⭐</span>
+      <span class="recent-follower-label">Recent Follower:</span>
+      <span class="recent-follower-name" id="lastFollowerName">Waiting for follower...</span>
+    </div>
+
+  </div>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const channelId = urlParams.get('channel') || 'Ash_Vex';
+    const tagOverride = urlParams.get('tag');
+    const titleOverride = urlParams.get('title');
+    const targetOverride = parseInt(urlParams.get('target'));
+    const scaleParam = parseFloat(urlParams.get('scale')) || 1;
+    const soundEnabled = urlParams.get('sound') !== '0';
+
+    const hudContainer = document.getElementById('hudContainer');
+    const locationTag = document.getElementById('locationTag');
+    const capsuleBar = document.getElementById('capsuleBar');
+    const capsuleFill = document.getElementById('capsuleFill');
+    const currentCount = document.getElementById('currentCount');
+    const targetCount = document.getElementById('targetCount');
+    const goalTitle = document.getElementById('goalTitle');
+    const pctBadge = document.getElementById('pctBadge');
+    const lastFollowerName = document.getElementById('lastFollowerName');
+    const recentFollowerCard = document.getElementById('recentFollowerCard');
+
+    if (scaleParam !== 1) {
+      hudContainer.style.transform = `scale(${scaleParam})`;
+      hudContainer.style.transformOrigin = 'top left';
+    }
+
+    let lastKnownCurrent = null;
+
+    // Web Audio Synthesized Chime (Crisp & immediate in OBS, no external sound file needed!)
+    let audioCtx = null;
+    function playCelebrationSound() {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        const now = audioCtx.currentTime;
+        // Bright upward victory chime [C5, E5, G5, C6]
+        const freqs = [523.25, 659.25, 783.99, 1046.50];
+        freqs.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.07);
+
+          gain.gain.setValueAtTime(0, now + idx * 0.07);
+          gain.gain.linearRampToValueAtTime(0.2, now + idx * 0.07 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.07 + 0.5);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.07);
+          osc.stop(now + idx * 0.07 + 0.55);
+        });
+      } catch (e) {
+        console.warn('Audio notice:', e.message);
+      }
+    }
+
+    // Particle Burst System
+    const canvas = document.getElementById('celebrationCanvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function triggerCelebration() {
+      const colors = ['#53fc18', '#ffffff', '#00e5ff', '#39d609', '#a6ff54', '#ffd700'];
+      for (let i = 0; i < 60; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 8 + 3;
+        particles.push({
+          x: 260,
+          y: 60,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 2,
+          size: Math.random() * 4 + 2,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          alpha: 1,
+          decay: Math.random() * 0.025 + 0.015
+        });
+      }
+    }
+
+    function renderParticles() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.16; // gravity
+        p.alpha -= p.decay;
+
+        if (p.alpha <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      requestAnimationFrame(renderParticles);
+    }
+    renderParticles();
+
+    function updateFollowerGoalUI(fGoal, skipAnimation) {
+      if (!fGoal) return;
+
+      const cur = parseInt(fGoal.current) || 0;
+      let tar = targetOverride || parseInt(fGoal.target) || 0;
+      // Target must ALWAYS be greater than current followers
+      if (tar <= cur) {
+        tar = cur > 0 ? Math.max(cur + 10, Math.ceil((cur + 15) / 10) * 10, 100) : 100;
+      }
+      const title = titleOverride || fGoal.title || 'FOLLOWERS GOAL';
+      const lastUser = fGoal.lastFollower || '';
+      const tag = tagOverride || fGoal.locationTag || 'LIVE STREAM';
+
+      // Location / Category Tag
+      if (fGoal.showLocationTag !== false) {
+        locationTag.style.display = 'block';
+        locationTag.textContent = tag;
+      } else {
+        locationTag.style.display = 'none';
+      }
+
+      // Title & Counts
+      goalTitle.textContent = title.toUpperCase();
+      currentCount.textContent = cur;
+      targetCount.textContent = tar;
+
+      // Last follower display (never display subscriber or fake KickFollower placeholders)
+      const isPlaceholder = !lastUser || lastUser === 'Waiting for follower...' || lastUser.startsWith('KickFollower') || lastUser === 'Sam_Mehra';
+      if (!isPlaceholder) {
+        lastFollowerName.textContent = lastUser.startsWith('@') ? lastUser : `@${lastUser}`;
+        lastFollowerName.classList.remove('waiting');
+      } else {
+        lastFollowerName.textContent = 'Waiting for follower...';
+        lastFollowerName.classList.add('waiting');
+      }
+
+      // Percentage
+      const pct = Math.min(100, Math.max(0, (cur / tar) * 100));
+      pctBadge.textContent = `${Math.round(pct)}%`;
+      capsuleFill.style.width = `${pct}%`;
+
+      // Only animate if explicitly allowed (not from STATE_UPDATE which fires before TRIGGER_ALERT)
+      if (!skipAnimation && lastKnownCurrent !== null && cur > lastKnownCurrent) {
+        animateFollowerArrival(lastUser);
+      }
+      lastKnownCurrent = cur;
+    }
+
+    function animateFollowerArrival(name) {
+      const isPlaceholder = !name || name === 'Waiting for follower...' || name.startsWith('KickFollower') || name === 'Sam_Mehra';
+      if (!isPlaceholder) {
+        lastFollowerName.textContent = name.startsWith('@') ? name : `@${name}`;
+        lastFollowerName.classList.remove('waiting');
+      }
+
+      // Flash capsule
+      capsuleBar.classList.remove('new-follower-flash');
+      void capsuleBar.offsetWidth;
+      capsuleBar.classList.add('new-follower-flash');
+
+      // Bump follower card
+      lastFollowerName.classList.remove('name-bump');
+      void lastFollowerName.offsetWidth;
+      lastFollowerName.classList.add('name-bump');
+
+      recentFollowerCard.style.borderColor = 'var(--kick-green)';
+      recentFollowerCard.style.boxShadow = '0 0 25px rgba(83, 252, 24, 0.6)';
+      setTimeout(() => {
+        recentFollowerCard.style.borderColor = 'rgba(83, 252, 24, 0.4)';
+        recentFollowerCard.style.boxShadow = '0 4px 16px rgba(0, 0, 0, 0.7)';
+      }, 1500);
+
+      triggerCelebration();
+      playCelebrationSound();
+    }
+
+    // Connect WebSocket for real-time OBS sync
+    function connectWs() {
+      const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const ws = new WebSocket(`${protocol}//${location.host}/?channel=${encodeURIComponent(channelId)}`);
+
+      ws.onopen = () => {
+        console.log(`[Kick Follower Goal] Connected for channel: ${channelId}`);
+      };
+
+      ws.onmessage = (e) => {
+        try {
+          const data = JSON.parse(e.data);
+
+          if (data.type === 'INIT_STATE') {
+            // On initial load, update everything silently (no animation)
+            if (data.state && data.state.followerGoal) {
+              updateFollowerGoalUI(data.state.followerGoal);
+            }
+          } else if (data.type === 'STATE_UPDATE') {
+            // State sync: update counts & name silently — NO animation/sound
+            // Animation is handled by TRIGGER_ALERT to keep them perfectly in sync
+            if (data.state && data.state.followerGoal) {
+              updateFollowerGoalUI(data.state.followerGoal, true);
+            }
+          } else if (data.type === 'TRIGGER_ALERT') {
+            if (data.alert && data.alert.alertType === 'follow') {
+              const followerName = data.alert.username || 'New Follower';
+              
+              // Fire the celebration animation + sound with the correct name from the alert
+              // No count increment here — STATE_UPDATE already set the correct count
+              animateFollowerArrival(followerName);
+            }
+          }
+        } catch (err) {
+          console.error('WS Error:', err);
+        }
+      };
+
+      ws.onclose = () => {
+        setTimeout(connectWs, 2000);
+      };
+    }
+
+    // Audio unlock listener for browser preview
+    window.addEventListener('click', () => {
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }, { once: true });
+
+    // Immediate HTTP fetch so OBS renders followers and goals instantly with zero delay
+    fetch(`/api/state?channel=${encodeURIComponent(channelId)}`)
+      .then(r => r.json())
+      .then(data => {
+        if (data && data.state && data.state.followerGoal) {
+          updateFollowerGoalUI(data.state.followerGoal);
+        }
+      })
+      .catch(console.warn);
+
+    connectWs();
+  </script>
+</body>
+</html>

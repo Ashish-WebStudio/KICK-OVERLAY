@@ -3,40 +3,88 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>UPI Goal Overlay — OBS Browser Source</title>
+  <title>UPI Stream Goal Overlay — OBS Browser Source</title>
   <link rel="stylesheet" href="/css/overlay.css">
+  <style>
+    body {
+      background: transparent !important;
+      margin: 0;
+      padding: 16px;
+      display: inline-block;
+      overflow: hidden;
+    }
+
+    .goal-widget-clean {
+      min-width: 480px;
+      max-width: 580px;
+      display: block;
+    }
+
+    .flash-goal {
+      animation: flashGoal 0.7s ease;
+    }
+    @keyframes flashGoal {
+      0% { transform: scale(1); filter: brightness(1); }
+      50% { transform: scale(1.03); filter: brightness(1.6) drop-shadow(0 0 25px rgba(83, 252, 24, 0.8)); }
+      100% { transform: scale(1); filter: brightness(1); }
+    }
+
+    /* Confetti/Particle Canvas for celebrations */
+    #celebrationCanvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+  </style>
 </head>
 <body>
 
-  <div class="goal-widget" id="goalWidget">
-    <div class="goal-top">
-      <span class="goal-label" id="goalTitle">UPI GOAL</span>
-      <span style="font-size: 10px; color: var(--kick-green); font-weight: 800; letter-spacing: 1px;">KICK STREAM</span>
+  <canvas id="celebrationCanvas"></canvas>
+
+  <div class="goal-widget goal-widget-clean" id="goalWidget">
+    
+    <!-- Live Stream Goal Progress -->
+    <div class="goal-content-col" style="width: 100%;">
+      <div class="goal-top">
+        <div class="goal-label">
+          <span class="goal-pulse-dot"></span>
+          <span id="goalTitle">UPI SUPPORT GOAL</span>
+        </div>
+        <div style="font-size: 10px; color: var(--kick-green); font-weight: 800; letter-spacing: 1.5px; background: rgba(83, 252, 24, 0.1); border: 1px solid rgba(83, 252, 24, 0.3); padding: 2px 8px; border-radius: 99px;">
+          KICK LIVE
+        </div>
+      </div>
+
+      <div class="goal-item-name" id="goalItem">
+        🎯 Stream Goal
+      </div>
+
+      <div class="goal-numbers">
+        <span id="currentVal" style="color: #ffffff; text-shadow: 0 0 20px rgba(83, 252, 24, 0.4);">₹0</span> 
+        <small id="targetVal">/ ₹10,000</small>
+      </div>
+
+      <div class="goal-bar-bg">
+        <div class="goal-bar-fill" id="goalBarFill" style="width: 0%;"></div>
+      </div>
+
+      <div class="goal-stats">
+        <span id="pctText">0% COMPLETE</span>
+        <b id="remainingText">₹10,000 TO GO</b>
+      </div>
     </div>
 
-    <div class="goal-item-name" id="goalItem">
-      🎯 Custom Item: New Streaming PC
-    </div>
-
-    <div class="goal-numbers">
-      <span id="currentVal">₹7,850</span> 
-      <small id="targetVal">/ ₹10,000</small>
-    </div>
-
-    <div class="goal-bar-bg">
-      <div class="goal-bar-fill" id="goalBarFill" style="width: 78.5%;"></div>
-    </div>
-
-    <div class="goal-stats">
-      <span id="pctText">78.5% COMPLETE</span>
-      <b id="remainingText">₹2,150 TO GO</b>
-    </div>
   </div>
 
   <script>
     const urlParams = new URLSearchParams(window.location.search);
-    const channelId = urlParams.get('channel') || 'KickStreamer';
+    const channelId = urlParams.get('channel') || 'Ash_Vex';
 
+    const goalWidget = document.getElementById('goalWidget');
     const goalTitle = document.getElementById('goalTitle');
     const goalItem = document.getElementById('goalItem');
     const currentVal = document.getElementById('currentVal');
@@ -45,22 +93,91 @@
     const pctText = document.getElementById('pctText');
     const remainingText = document.getElementById('remainingText');
 
+    let lastCurrent = 0;
+
+    // Canvas Celebration Particles
+    const canvas = document.getElementById('celebrationCanvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function triggerGoalCelebration() {
+      const colors = ['#53fc18', '#ffffff', '#00ff88', '#fca518', '#38ef7d'];
+      for (let i = 0; i < 40; i++) {
+        particles.push({
+          x: canvas.width / 2,
+          y: canvas.height / 2,
+          vx: (Math.random() - 0.5) * 8,
+          vy: (Math.random() - 0.7) * 8,
+          size: Math.random() * 4 + 2,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          alpha: 1,
+          decay: Math.random() * 0.02 + 0.015
+        });
+      }
+    }
+
+    function renderParticles() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.15; // gravity
+        p.alpha -= p.decay;
+
+        if (p.alpha <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      requestAnimationFrame(renderParticles);
+    }
+    renderParticles();
+
     function updateGoalUI(goal) {
       if (!goal) return;
+
       const curr = goal.currency || '₹';
       const cur = goal.current || 0;
       const tar = Math.max(1, goal.target || 10000);
       const pct = Math.min(100, (cur / tar) * 100);
       const remaining = Math.max(0, tar - cur);
 
-      goalTitle.textContent = (goal.title || 'UPI GOAL').toUpperCase();
+      // Flash & celebrate when amount increases
+      if (cur > lastCurrent && lastCurrent > 0) {
+        goalWidget.classList.remove('flash-goal');
+        void goalWidget.offsetWidth;
+        goalWidget.classList.add('flash-goal');
+        triggerGoalCelebration();
+      }
+      lastCurrent = cur;
+
+      // Update text & bar
+      goalTitle.textContent = (goal.title || 'UPI SUPPORT GOAL').toUpperCase();
       goalItem.textContent = `🎯 ${goal.item || 'Stream Goal'}`;
-      currentVal.textContent = `${curr}${cur.toLocaleString()}`;
-      targetVal.textContent = `/ ${curr}${tar.toLocaleString()}`;
+      currentVal.textContent = `${curr}${Number(cur).toLocaleString()}`;
+      targetVal.textContent = `/ ${curr}${Number(tar).toLocaleString()}`;
 
       goalBarFill.style.width = `${pct.toFixed(1)}%`;
       pctText.textContent = `${pct.toFixed(1)}% COMPLETE`;
-      remainingText.textContent = `${curr}${remaining.toLocaleString()} TO GO`;
+      remainingText.textContent = `${curr}${Number(remaining).toLocaleString()} TO GO`;
     }
 
     // Connect WebSocket

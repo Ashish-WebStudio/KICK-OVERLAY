@@ -1,0 +1,122 @@
+{
+  "ash_vex": {
+    "channelId": "ash_vex",
+    "channelName": "ash_vex",
+    "webhookSecret": "55c130045898a2040df504acd811a1dc2c447b25bf4c740e5864746894f7562c",
+    "autoPolling": true,
+    "kickProfile": {
+      "id": 123874872,
+      "slug": "ash_vex",
+      "username": "Ash_Vex",
+      "followersCount": 66,
+      "profilePic": "https://files.kick.com/images/user/125133280/profile_image/conversion/b423af76-11b1-4a1f-a950-f906522ea9a1-fullsize.webp",
+      "bio": "Streamer and gamer dedicated to delivering entertaining content and unforgettable moments. Chasing goals, building a strong community, and having fun along the way. Bringing you exciting gameplay, crazy adventures, and epic memories while connecting with amazing people. Every stream is a new journey, and every viewer is a part of the VEX family! 🚀💯🔥",
+      "verified": true,
+      "isLive": false,
+      "viewers": 0,
+      "streamTitle": null,
+      "category": "Grand Theft Auto V (GTA)",
+      "chatroomId": 123585329
+    },
+    "lastFollowersCount": 66,
+    "lastSubscribersCount": 1,
+    "lastPollTimestamp": 1792592518028,
+    "pollerStatus": "active",
+    "isAccountLinked": true,
+    "goal": {
+      "title": "UPI Support Goal",
+      "item": "Stream Goal",
+      "current": 0,
+      "target": 10000,
+      "currency": "₹",
+      "upiId": "ashish3072002@okaxis",
+      "upiName": "Ashish",
+      "qrImage": "",
+      "showQr": true
+    },
+    "marathon": {
+      "totalSeconds": 0,
+      "isRunning": false,
+      "lastUpdated": 1792592004777
+    },
+    "music": {
+      "title": "Midnight City",
+      "artist": "M83 · Synthwave Mix",
+      "progress": 68,
+      "isPlaying": true
+    },
+    "boss": {
+      "name": "CRYSTAL GUARDIAN",
+      "maxHp": 100,
+      "hp": 78,
+      "timer": "01:00",
+      "attacks": [
+        {
+          "user": "PlayerOne",
+          "command": "!attack",
+          "damage": 12
+        },
+        {
+          "user": "PlayerTwo",
+          "command": "!hit",
+          "damage": 8
+        },
+        {
+          "user": "PlayerThree",
+          "command": "!attack",
+          "damage": 15
+        }
+      ]
+    },
+    "followerGoal": {
+      "title": "FOLLOWERS GOAL",
+      "current": 66,
+      "target": 100,
+      "lastFollower": "",
+      "locationTag": "LIVE KICK STREAM",
+      "showLocationTag": true,
+      "barColor": "#53fc18",
+      "theme": "kick-neon"
+    }
+  },
+  "kickProfile": {
+    "id": 123874872,
+    "slug": "ash_vex",
+    "username": "Ash_Vex",
+    "followersCount": 67,
+    "profilePic": "https://files.kick.com/images/user/125133280/profile_image/conversion/b423af76-11b1-4a1f-a950-f906522ea9a1-fullsize.webp",
+    "bio": "Streamer and gamer dedicated to delivering entertaining content and unforgettable moments. Chasing goals, building a strong community, and having fun along the way. Bringing you exciting gameplay, crazy adventures, and epic memories while connecting with amazing people. Every stream is a new journey, and every viewer is a part of the VEX family! 🚀💯🔥",
+    "verified": true,
+    "isLive": false,
+    "viewers": 0,
+    "streamTitle": "Hahahihi Stream !! | Mashu Gupta | Soulcity RP\n#lifeinsoulcity",
+    "category": "Grand Theft Auto V (GTA)",
+    "chatroomId": 123585329
+  },
+  "lastPollTimestamp": 1792636247772,
+  "pollerStatus": "active",
+  "lastSubscribersCount": 1,
+  "lastFollowersCount": 67,
+  "isAccountLinked": true,
+  "autoPolling": true,
+  "followerGoal": {
+    "title": "FOLLOWERS GOAL",
+    "target": 100,
+    "current": 67,
+    "locationTag": "LIVE STREAM",
+    "lastFollower": "Ash55551111",
+    "showLocationTag": true
+  },
+  "goal": {
+    "title": "UPI Support Goal",
+    "item": "Tier  2  Car  ( 9F )",
+    "currency": "₹",
+    "current": 101,
+    "target": 4000,
+    "upiId": "ashish307@upi",
+    "upiName": "Ashish",
+    "showQr": true,
+    "qrImage": ""
+  },
+  "_pendingFollowerAlertCount": 0
+}

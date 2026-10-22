@@ -35,7 +35,7 @@
 
   <script>
     const urlParams = new URLSearchParams(window.location.search);
-    const channelId = urlParams.get('channel') || 'KickStreamer';
+    const channelId = urlParams.get('channel') || 'Ash_Vex';
 
     const alertBox = document.getElementById('alertBox');
     const alertIcon = document.getElementById('alertIcon');
@@ -167,25 +167,28 @@
         ? `<img src="${current.profile_picture}" alt="${escapeHtml(current.username)}">` 
         : null;
 
+      const rawName = current.username || 'KickLegend';
+      const formattedName = rawName.startsWith('@') ? rawName : `@${rawName}`;
+
       if (current.alertType === 'follow') {
         alertIcon.innerHTML = avatarHtml || '💚';
-        alertBadge.textContent = 'NEW FOLLOWER';
-        alertTitle.innerHTML = `Welcome <span>${escapeHtml(current.username)}</span>!`;
-        alertSubtext.textContent = current.message || 'Just followed your Kick stream in real-time!';
+        alertBadge.innerHTML = '⭐ NEW FOLLOWER';
+        alertTitle.innerHTML = `<span class="alert-user-highlight">${escapeHtml(formattedName)}</span>`;
+        alertSubtext.textContent = current.message || 'Just followed the Kick stream live!';
       } else if (current.alertType === 'sub') {
         alertIcon.innerHTML = avatarHtml || '⭐';
-        alertBadge.textContent = 'NEW SUBSCRIBER';
-        alertTitle.innerHTML = `<span>${escapeHtml(current.username)}</span> Subscribed!`;
+        alertBadge.innerHTML = '🎉 NEW SUBSCRIBER';
+        alertTitle.innerHTML = `<span class="alert-user-highlight">${escapeHtml(formattedName)}</span>`;
         alertSubtext.textContent = `${current.tier || 'Tier 1'} · ${current.months || 1} Month Streak 🎉`;
       } else if (current.alertType === 'gift') {
         alertIcon.innerHTML = avatarHtml || '🎁';
-        alertBadge.textContent = 'COMMUNITY GIFT SUB BOMB';
-        alertTitle.innerHTML = `<span>${escapeHtml(current.username)}</span>`;
-        alertSubtext.textContent = `Gifted ${current.count || 5} Subs to the community! 🚀`;
+        alertBadge.innerHTML = '🎁 COMMUNITY GIFT BOMB';
+        alertTitle.innerHTML = `<span class="alert-user-highlight">${escapeHtml(formattedName)}</span>`;
+        alertSubtext.textContent = `Gifted ${current.count || 5} Subs to the Kick community! 🚀`;
       } else if (current.alertType === 'tip') {
         alertIcon.innerHTML = avatarHtml || '💰';
-        alertBadge.textContent = 'UPI / TIP DONATION';
-        alertTitle.innerHTML = `<span>${escapeHtml(current.username)}</span> · ${escapeHtml(current.amount || '₹500')}`;
+        alertBadge.innerHTML = '💎 UPI / TIP DONATION';
+        alertTitle.innerHTML = `<span class="alert-user-highlight">${escapeHtml(formattedName)}</span> · <span style="color:#ffffff;">${escapeHtml(current.amount || '₹500')}</span>`;
         alertSubtext.textContent = current.message || 'Thank you for supporting the stream!';
       }
 
@@ -215,10 +218,15 @@
       const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
       const ws = new WebSocket(`${protocol}//${location.host}/?channel=${encodeURIComponent(channelId)}`);
 
+      ws.onopen = () => {
+        console.log(`[Kick OBS Alert] Connected to stream pipeline for channel: ${channelId}`);
+      };
+
       ws.onmessage = (e) => {
         try {
           const data = JSON.parse(e.data);
-          if (data.type === 'TRIGGER_ALERT') {
+          if (data.type === 'TRIGGER_ALERT' && data.alert) {
+            console.log('[Kick OBS Alert] Triggering live alert:', data.alert);
             queueAlert(data.alert);
           }
         } catch (err) {
@@ -227,20 +235,18 @@
       };
 
       ws.onclose = () => {
-        setTimeout(connectWs, 2000);
+        setTimeout(connectWs, 1500);
       };
     }
 
-    connectWs();
+    // Audio unlock listener for browser preview
+    window.addEventListener('click', () => {
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }, { once: true });
 
-    // Show initial sample alert on first load
-    setTimeout(() => {
-      queueAlert({
-        alertType: 'follow',
-        username: 'KickViewer_1',
-        timestamp: Date.now()
-      });
-    }, 800);
+    connectWs();
   </script>
 </body>
 </html>
